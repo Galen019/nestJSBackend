@@ -156,6 +156,10 @@ To update the application image in kind run:
 
 ```bash
 kind load docker-image productionbackend:local --name backend-lab
+```
+
+Restart the pods
+```bash
 kubectl -n backend-lab rollout restart deployment/app
 ```
 
