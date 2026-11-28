@@ -42,6 +42,8 @@ kubectl -n backend-lab rollout restart deployment/app
 kubectl -n backend-lab rollout status deployment/app
 ```
 
+Grafana's `instance` dropdown only lists app pods scraped successfully in the last 5 minutes, so old pod names and their legends drop out about 5 minutes after a rollout. No Prometheus restart or series deletion is needed.
+
 ## 5. Deploy Kubernetes resources
 
 ```
