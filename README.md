@@ -85,12 +85,20 @@ sequenceDiagram
 
 Caption: `tokenA` fences the old owner. A clean close deletes it immediately, a crash leaves it until the 30 second TTL from the last successful renewal expires, and a late release or renewal with `tokenA` cannot affect `tokenB`.
 
-## Kind lab
+## Kind (kubernetes in Docker)
 
-Prerequisites: Docker, kind, kubectl, and helm. From the repo root:
+Prerequisites: Docker, kind, kubectl, and helm.
 
+From the repo root:
+
+Bash
 ```bash
 bash kind/bootstrap-kind.sh
+```
+
+Powershell
+```powershell
+.\bootstrap-kind.ps1
 ```
 
 The script creates the `backend-lab` cluster if needed, selects the `kind-backend-lab` context, installs Envoy Gateway and Argo CD, builds and loads `productionbackend:local`, and applies the Argo CD `Application`. Argo CD then syncs `k8s/` from the `main` branch of `https://github.com/Galen019/nestJSBackend.git` into the `backend-lab` namespace. Local manifest edits are not deployed until they are pushed. Rerunning the script also restarts an existing app deployment, because the image tag does not change and loaded pods keep the old build until they are recreated.
@@ -144,9 +152,11 @@ Powershell
 
 Grafana uses `admin` / `admin`. To check the sync and workload state:
 
+To update the application image in kind run:
+
 ```bash
-kubectl get application -n argocd
-kubectl get pods -n backend-lab
+kind load docker-image productionbackend:local --name backend-lab
+kubectl -n backend-lab rollout restart deployment/app
 ```
 
 See `docker-compose.yml` for the local wiring and `AGENTS.md` for repo conventions.
