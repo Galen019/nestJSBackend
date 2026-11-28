@@ -739,7 +739,7 @@
             "spanNulls": false,
             "pointSize": 2,
             "stacking": {
-              "mode": "normal",
+              "mode": "none",
               "group": "A"
             },
             "axisPlacement": "auto",
@@ -765,7 +765,7 @@
         "x": 0,
         "y": 8
       },
-      "id": 32,
+      "id": 100,
       "options": {
         "legend": {
           "showLegend": true,
@@ -782,12 +782,12 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(http_request_duration_seconds_count{instance=~\"$instance\"}[$interval])) by (status_code)",
-          "legendFormat": "{{status_code}}",
+          "expr": "sum by (instance) (rate(http_request_duration_seconds_count{instance=~\"$instance\"}[$interval]))",
+          "legendFormat": "{{instance}}",
           "refId": "A"
         }
       ],
-      "title": "Requests Per Seconds",
+      "title": "Requests Per Second per Pod",
       "type": "timeseries"
     },
     {

@@ -108,6 +108,18 @@ Envoy Gateway maps the kind node port `30080` to `127.0.0.1:8080`. Add the route
 127.0.0.1 app.localhost argocd.localhost grafana.localhost prometheus.localhost jaeger.localhost
 ```
 
+Or append the entry from an elevated shell:
+
+Bash
+```bash
+echo "127.0.0.1 app.localhost argocd.localhost grafana.localhost prometheus.localhost jaeger.localhost" | sudo tee -a /etc/hosts
+```
+
+PowerShell (Run as Administrator)
+```powershell
+Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "127.0.0.1 app.localhost argocd.localhost grafana.localhost prometheus.localhost jaeger.localhost"
+```
+
 The gateway exposes these URLs:
 
 | Service | URL |
