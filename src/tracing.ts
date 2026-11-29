@@ -1,10 +1,11 @@
 /**
- * Starts traces-only OpenTelemetry with HTTP/Express instrumentation.
+ * Starts traces-only OpenTelemetry with HTTP/Express/Redis instrumentation.
  * Enabled by default; redacts sensitive query parameters and excludes health checks.
  */
 
 import { ExpressInstrumentation } from '@opentelemetry/instrumentation-express';
 import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+import { RedisInstrumentation } from '@opentelemetry/instrumentation-redis';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { NodeSDK } from '@opentelemetry/sdk-node';
@@ -32,6 +33,19 @@ export const REDACTED_QUERY_PARAMS_SERVER: readonly string[] = [
   'X-Amz-Security-Token',
   'key',
 ];
+
+/**
+ * Serializes Redis commands for span attributes.
+ *
+ * - emits the command name only, so keys and values never reach Jaeger
+ * - the SDK default includes keys for commands such as GET and SET
+ *
+ * @param commandName Redis command name.
+ * @return The command name without arguments.
+ */
+export function serializeRedisCommand(commandName: string): string {
+  return commandName;
+}
 
 export { isHealthRequest };
 
@@ -90,6 +104,9 @@ export function initTracing(): void {
       instrumentations: [
         buildHttpInstrumentation(),
         new ExpressInstrumentation(),
+        new RedisInstrumentation({
+          dbStatementSerializer: serializeRedisCommand,
+        }),
       ],
     });
     sdk.start();

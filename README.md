@@ -20,9 +20,11 @@ flowchart LR
 | HTTP + WS | Clients | NestJS App | HTTP :3000, WS /ws | JWT RS256 required, WS identity is userId + clientId + token sub |
 | Cache + pub/sub | NestJS App | Redis | Redis :6379 | Shared client, `user:{userId}` fan out, `POST /redis` default TTL 3600s |
 | Storage | NestJS App | DynamoDB | HTTP :8000 local, `DYNAMODB_ENDPOINT` | DynamoDB Local in compose |
-| Traces | NestJS App | Jaeger | OTLP/gRPC to :4317 | `OTEL_EXPORTER_OTLP_ENDPOINT`, service `nestJS-server`, UI on :16686 |
+| Traces | NestJS App | Jaeger | OTLP/gRPC to :4317 | `OTEL_EXPORTER_OTLP_ENDPOINT`, service `nestJS-server`, UI on :16686; HTTP and Redis spans |
 | Metrics | Prometheus | NestJS App | Kubernetes EndpointSlice discovery, one target per ready app pod on :9464 (Compose uses a static `app:9464` target) | Standalone scrape server: HTTP `http_requests_total`, `http_request_duration_seconds`, `http_request_size_bytes`, `http_response_size_bytes`, and `http_in_flight_requests`, plus `@prometheus-io/client` default `nodejs_*` / `process_*` runtime metrics |
 | Dashboards | Grafana | Prometheus | PromQL HTTP :9090 | UI on :3001 (container :3000), provisioned Prometheus datasource + Node.js dashboard |
+
+Redis commands emit client spans parented by the HTTP request that triggered them. Their attributes carry the command name only; keys and values are not exported, matching the `key` redaction on HTTP spans. The CI trace probe (`scripts/test-traces.ts`) injects one W3C trace context into a Redis write and read, then fetches that exact trace from Jaeger to verify both Redis child spans.
 
 ## Running multiple replicas
 
