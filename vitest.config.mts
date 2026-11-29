@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'node',
     // Tracing stays off by default in unit tests; opt in per-test via env.
     env: { OTEL_ENABLED: 'false' },
-    include: ['src/**/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'scripts/**/*.spec.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

@@ -2,15 +2,13 @@
  * Application bootstrap.
  */
 import 'dotenv/config';
+// Import order is the bootstrap contract: tracing hooks must exist before
+// `AppModule` requires the Redis client.
+import './tracing/install';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { WsServerAdapter } from './ws/ws.adapter';
 import { createGlobalValidationPipe } from './app.pipes';
-import { initTracing } from './tracing';
-
-// Tracing starts before the Nest application is created so HTTP
-// auto-instrumentation wraps the server created in `bootstrap`.
-initTracing();
 
 /**
  * Boots the Nest application.

@@ -59,9 +59,14 @@ jobs:
         env:
           API_URL: http://localhost:${{ env.PORT }}
           TEST_PRIVATE_KEY_PATH: ${{ github.workspace }}/test/fixtures/test-private.pem
+      - name: Redis OTel trace probe
+        run: npx ts-node --transpile-only scripts/test-traces.ts
+        env:
+          API_URL: http://localhost:${{ env.PORT }}
+          JAEGER_URL: http://localhost:16686
       - name: Dump stack logs
         if: failure()
-        run: docker compose logs app redis
+        run: docker compose logs app redis jaeger
       - name: Tear down stack
         if: always()
         run: docker compose down -v

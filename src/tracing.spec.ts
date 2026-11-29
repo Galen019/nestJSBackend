@@ -4,9 +4,13 @@
  * - enable toggle (defaults, explicit values, garbage warns and stays enabled)
  * - health-request matching for the HTTP ignore hook
  * - HTTP instrumentation redacts the `key` query param on server spans
+ * - Redis serialization keeps keys out of span attributes
+ * - enabled `initTracing` registers Redis instrumentation with that serializer
  * - disabled `initTracing` stays a noop and never starts the SDK.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { NodeSDK } from '@opentelemetry/sdk-node';
+import { RedisInstrumentation } from '@opentelemetry/instrumentation-redis';
 import {
   DEFAULT_OTLP_ENDPOINT,
   DEFAULT_SERVICE_NAME,
@@ -16,8 +20,18 @@ import {
   isHealthRequest,
   isTracingStarted,
   parseEnabled,
+  serializeRedisCommand,
   shutdownTracing,
 } from './tracing';
+
+vi.mock('@opentelemetry/sdk-node', () => ({
+  NodeSDK: vi.fn(function NodeSDKMock() {
+    return {
+      start: vi.fn(),
+      shutdown: vi.fn(async () => undefined),
+    };
+  }),
+}));
 
 describe('tracing enabled toggle', () => {
   afterEach(() => {
@@ -73,6 +87,11 @@ describe('tracing query redaction', () => {
     ]);
     expect(typeof config.ignoreIncomingRequestHook).toBe('function');
   });
+
+  it('keeps Redis keys out of serialized span attributes', () => {
+    expect(serializeRedisCommand('GET')).toBe('GET');
+    expect(serializeRedisCommand('SET')).toBe('SET');
+  });
 });
 
 describe('tracing health exclusion', () => {
@@ -104,6 +123,7 @@ describe('tracing lifecycle', () => {
   afterEach(async () => {
     process.env = { ...savedEnv };
     await shutdownTracing();
+    vi.mocked(NodeSDK).mockClear();
   });
 
   it('stays unstarted and noop when OTEL_ENABLED=false', async () => {
@@ -112,6 +132,25 @@ describe('tracing lifecycle', () => {
     expect(isTracingStarted()).toBe(false);
     await shutdownTracing();
     expect(isTracingStarted()).toBe(false);
+  });
+
+  it('registers Redis instrumentation with the key-safe serializer when enabled', async () => {
+    process.env.OTEL_ENABLED = 'true';
+    initTracing();
+
+    expect(isTracingStarted()).toBe(true);
+    const config = vi.mocked(NodeSDK).mock.calls.at(-1)?.[0];
+    const instrumentations = config?.instrumentations?.flat() ?? [];
+    const redis = instrumentations.find(
+      (entry): entry is RedisInstrumentation =>
+        entry instanceof RedisInstrumentation,
+    );
+    expect(redis).toBeInstanceOf(RedisInstrumentation);
+    const serializer = redis?.getConfig().dbStatementSerializer;
+    expect(serializer).toBe(serializeRedisCommand);
+    expect(serializer?.('GET', ['probe-secret'])).toBe('GET');
+    expect(serializer?.('SET', ['probe-secret', 'value'])).toBe('SET');
+    await shutdownTracing();
   });
 
   it('keeps the documented endpoint and service defaults', () => {

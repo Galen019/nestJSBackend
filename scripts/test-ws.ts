@@ -188,7 +188,7 @@ async function main(): Promise<void> {
   console.log('PASS: authenticated connection opened');
 
   socket.on('message', (data) => {
-    console.log(`Received message: ${data.toString()}`);
+    console.log('Received message:', data);
   });
 
   socket.send(
